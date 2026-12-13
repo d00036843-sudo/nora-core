@@ -1,0 +1,15 @@
+# Зависимости ставятся автоматически (см. README), здесь — для справки.
+# Устанавливать так:  .venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 1) PyTorch под CUDA 13.0 (ставить ОТДЕЛЬНОЙ командой с index-url, см. README)
+# torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
+
+unsloth
+transformers
+peft
+bitsandbytes
+accelerate
+trl
+datasets
+pillow
+huggingface_hub

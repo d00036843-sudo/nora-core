@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Модели и тяжёлые файлы
+lora_model/
+gguf/
+outputs/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Личные данные сайта
+site/data/
+site/token.txt
+data/train_from_chat.jsonl
+
+# Служебное
+*.log
+.vercel/
+node_modules/
+unsloth_compiled_cache/
+.DS_Store
+Thumbs.db

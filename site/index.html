@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08140d">
+  <meta name="description" content="Нора — локальный добрый ИИ-ассистент. Работает на твоём компьютере, без облака.">
+  <title>Нора — локальный ИИ</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23cafcca'/%3E%3Cg fill='%230b2b19'%3E%3Crect x='14' y='20' width='36' height='28' rx='7'/%3E%3Crect x='18' y='13' width='12' height='11' rx='4'/%3E%3Crect x='34' y='13' width='12' height='11' rx='4'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Crect x='21' y='17' width='7' height='7' rx='2.5'/%3E%3Crect x='36' y='17' width='7' height='7' rx='2.5'/%3E%3C/g%3E%3Cg fill='%230b2b19'%3E%3Crect x='23' y='19' width='3' height='4'/%3E%3Crect x='38' y='19' width='3' height='4'/%3E%3C/g%3E%3Crect x='27' y='37' width='10' height='3' rx='1.5' fill='%23cafcca'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="atmosphere" aria-hidden="true">
+    <span class="glow glow--1"></span>
+    <span class="glow glow--2"></span>
+    <span class="glow glow--3"></span>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="shell">
+
+    <!-- ============================ sidebar ============================ -->
+    <aside class="sidebar" id="sidebar" aria-label="Панель чатов">
+      <div class="sidebar__top">
+        <a class="brand" href="/" aria-label="Нора — на главную">
+          <span class="brand__mark" aria-hidden="true">
+            <svg class="frog" viewBox="0 0 16 14" shape-rendering="crispEdges" focusable="false">
+              <g class="frog__body" fill="currentColor">
+                <rect x="3" y="1" width="3" height="3"/>
+                <rect x="10" y="1" width="3" height="3"/>
+                <rect x="3" y="2" width="10" height="2"/>
+                <rect x="2" y="3" width="12" height="9"/>
+                <rect x="1" y="5" width="1" height="5"/>
+                <rect x="14" y="5" width="1" height="5"/>
+                <rect x="3" y="12" width="3" height="1"/>
+                <rect x="10" y="12" width="3" height="1"/>
+              </g>
+              <g class="frog__eyes">
+                <rect x="3.5" y="1.5" width="2" height="2" fill="#ffffff"/>
+                <rect x="10.5" y="1.5" width="2" height="2" fill="#ffffff"/>
+                <rect x="4" y="2" width="1" height="1" fill="#0b2b19"/>
+                <rect x="11" y="2" width="1" height="1" fill="#0b2b19"/>
+              </g>
+              <g class="frog__face" fill="#cafcca">
+                <rect x="6" y="5" width="1" height="1"/>
+                <rect x="9" y="5" width="1" height="1"/>
+                <rect x="4" y="7" width="1" height="1"/>
+                <rect x="11" y="7" width="1" height="1"/>
+                <rect x="5" y="8" width="6" height="1"/>
+              </g>
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Nora</span>
+            <span class="brand__meta">core 4,7b · локально</span>
+          </span>
+        </a>
+        <button class="icon-btn sidebar__close" id="sidebarClose" type="button" aria-label="Закрыть панель">×</button>
+      </div>
+
+      <button class="new-chat" id="newChat" type="button">
+        <span class="new-chat__left"><span class="new-chat__plus">+</span> Новая беседа</span>
+        <kbd>N</kbd>
+      </button>
+
+      <p class="list-label">Чаты <span id="chatCount">0</span></p>
+      <nav class="chat-list" id="chatList" aria-label="Сохранённые беседы"></nav>
+
+      <div class="sidebar__bottom">
+        <button class="mini-card" id="memoryBtn" type="button">
+          <span class="mini-card__kicker">Память</span>
+          <span class="mini-card__value" id="memoryCount">0 фактов</span>
+        </button>
+        <button class="mini-card" id="learnBtn" type="button">
+          <span class="mini-card__kicker">Дообучение</span>
+          <span class="mini-card__value" id="learnCount">0 диалогов</span>
+        </button>
+        <p class="sidebar__foot">локально · приватно · без облака</p>
+      </div>
+    </aside>
+
+    <div class="backdrop" id="backdrop" hidden></div>
+
+    <!-- ============================= main ============================== -->
+    <div class="main">
+
+      <header class="topbar">
+        <button class="icon-btn menu" id="menuBtn" type="button" aria-label="Открыть чаты">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="topbar__center">
+          <h1 class="topbar__title" id="chatTitle">Новая беседа</h1>
+          <span class="topbar__sub" id="chatSub">локально · без облака</span>
+        </div>
+
+        <div class="topbar__side">
+          <span class="model-badge">
+            <span class="model-badge__dot" aria-hidden="true"></span>
+            Nora Core 4,7B
+          </span>
+
+          <span class="status" id="status" data-state="checking">
+            <span class="status__dot"></span>
+            <span class="status__text" id="statusText">проверка</span>
+          </span>
+
+          <button class="ghost ghost--icon" id="downloadChat" type="button" title="Скачать диалог файлом" aria-label="Скачать диалог файлом">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="progress" id="progress" aria-hidden="true"><span></span></div>
+
+      <main class="stage" id="stage">
+        <section class="intro" id="intro">
+          <div class="hello">
+            <span class="hello__frog" aria-hidden="true">
+              <svg class="frog" viewBox="0 0 16 14" shape-rendering="crispEdges" focusable="false">
+                <g class="frog__body" fill="currentColor">
+                  <rect x="3" y="1" width="3" height="3"/>
+                  <rect x="10" y="1" width="3" height="3"/>
+                  <rect x="3" y="2" width="10" height="2"/>
+                  <rect x="2" y="3" width="12" height="9"/>
+                  <rect x="1" y="5" width="1" height="5"/>
+                  <rect x="14" y="5" width="1" height="5"/>
+                  <rect x="3" y="12" width="3" height="1"/>
+                  <rect x="10" y="12" width="3" height="1"/>
+                </g>
+                <g class="frog__eyes">
+                  <rect x="3.5" y="1.5" width="2" height="2" fill="#ffffff"/>
+                  <rect x="10.5" y="1.5" width="2" height="2" fill="#ffffff"/>
+                  <rect x="4" y="2" width="1" height="1" fill="#0b2b19"/>
+                  <rect x="11" y="2" width="1" height="1" fill="#0b2b19"/>
+                </g>
+                <g class="frog__face" fill="#cafcca">
+                  <rect x="6" y="5" width="1" height="1"/>
+                  <rect x="9" y="5" width="1" height="1"/>
+                  <rect x="4" y="7" width="1" height="1"/>
+                  <rect x="11" y="7" width="1" height="1"/>
+                  <rect x="5" y="8" width="6" height="1"/>
+                </g>
+              </svg>
+            </span>
+            <span class="hello__text"><b>Привет, я Нора.</b> Локальная, добрая и всегда готова помочь.</span>
+          </div>
+
+          <p class="kicker">Локальный интеллект · без облака</p>
+          <h1 class="title">
+            <span class="title__line"><span class="title__in">Спроси</span></span>
+            <span class="title__line title__line--soft"><span class="title__in" id="rotator">что угодно</span></span>
+          </h1>
+          <p class="intro__note">
+            Нора помнит важное о тебе, пишет код — HTML и Python можно сразу скачать файлом,
+            разбирает фото и никуда не отправляет твои данные.
+          </p>
+          <div class="chips" id="chips">
+            <button class="chip" type="button" data-q="Спланируй мой день: работа, спорт и отдых.">План дня</button>
+            <button class="chip" type="button" data-q="Что приготовить из курицы и риса? Просто и быстро.">Ужин из курицы</button>
+            <button class="chip" type="button" data-q="Напиши змейку на HTML/JS с полноценным геймплеем.">Код: змейка</button>
+            <button class="chip" type="button" data-q="Бюджет 50 000 рублей в месяц. Сумма категорий должна быть ровно 50 000, покажи сложение.">Бюджет 50 000 ₽</button>
+          </div>
+
+          <p class="intro__rail" aria-hidden="true">локально · приватно · нора</p>
+        </section>
+
+        <section class="chat" id="chat" aria-live="polite" aria-label="Диалог"></section>
+      </main>
+
+      <footer class="dock">
+        <form class="composer" id="form" autocomplete="off">
+          <div class="attach" id="attach" hidden>
+            <img id="attachImg" alt="Прикреплённое изображение">
+            <button class="attach__remove" id="attachRemove" type="button" aria-label="Убрать изображение">×</button>
+          </div>
+
+          <label class="sr-only" for="input">Сообщение</label>
+          <textarea id="input" rows="1" placeholder="Напиши сообщение…" spellcheck="false"></textarea>
+
+          <div class="composer__bar">
+            <div class="composer__tools">
+              <button class="tool" id="pickImage" type="button" title="Прикрепить изображение" aria-label="Прикрепить изображение">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.5 11.5l-8.2 8.2a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.9 1.9 0 0 1-2.6-2.6l7.8-7.8"
+                        fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <span class="hint">Enter — отправить · Shift+Enter — строка</span>
+            </div>
+
+            <div class="composer__right">
+              <button class="send" id="send" type="submit" aria-label="Отправить сообщение">
+                <svg class="send__arrow" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor"
+                        stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <svg class="send__stop" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="7.5" y="7.5" width="9" height="9" rx="2" fill="currentColor"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <input type="file" id="file" accept="image/*" hidden>
+        </form>
+
+        <p class="fineprint">Нора · Nora Core 4,7B · создана и обучена здесь · может ошибаться</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================= memory modal ========================= -->
+  <div class="modal" id="memoryModal" hidden>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+      <div class="modal__head">
+        <div>
+          <p class="kicker">Память</p>
+          <h2 id="memoryTitle">Что Нора помнит о тебе</h2>
+        </div>
+        <button class="icon-btn" id="memoryClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <p class="modal__note">Эти факты добавляются в каждый диалог. Скажи «запомни, что…» — и они появятся здесь.</p>
+      <ul class="memory-list" id="memoryList"></ul>
+      <form class="memory-form" id="memoryForm">
+        <input id="memoryInput" type="text" maxlength="300" placeholder="Например: меня зовут Дима" aria-label="Новый факт">
+        <button class="ghost" type="submit">Добавить</button>
+      </form>
+      <p class="modal__hint" id="memoryHint"></p>
+    </div>
+  </div>
+
+  <!-- ========================== learn modal ========================= -->
+  <div class="modal" id="learnModal" hidden>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="learnTitle">
+      <div class="modal__head">
+        <div>
+          <p class="kicker">Дообучение</p>
+          <h2 id="learnTitle">Обучить Нору на диалогах</h2>
+        </div>
+        <button class="icon-btn" id="learnClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <p class="modal__note">
+        Сайт сохраняет ваши разговоры. Кнопка ниже собирает их в датасет,
+        а скрипт дообучает модель на твоём компьютере — уже без интернета.
+      </p>
+      <div class="learn-stats">
+        <div><b id="learnChats">0</b><span>диалогов собрано</span></div>
+        <div><b id="learnPairs">0</b><span>пар готово</span></div>
+      </div>
+      <button class="primary" id="prepareBtn" type="button">Подготовить датасет</button>
+      <p class="modal__hint" id="learnHint">Потом запусти <code>6_Дообучить.bat</code> — это займёт около 10 минут.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

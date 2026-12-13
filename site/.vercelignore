@@ -1,0 +1,6 @@
+server.py
+data/
+__pycache__/
+*.png
+*.log
+token.txt

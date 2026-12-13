@@ -417,11 +417,32 @@
     return wrap;
   }
 
-  function botTag() {
-    const tag = document.createElement("div");
-    tag.className = "msg__tag";
-    tag.textContent = MODEL_LABEL;
-    return tag;
+  const FROG_SVG = [
+    '<svg class="frog" viewBox="0 0 16 14" shape-rendering="crispEdges" focusable="false" aria-hidden="true">',
+    '<g class="frog__body" fill="currentColor">',
+    '<rect x="3" y="1" width="3" height="3"/><rect x="10" y="1" width="3" height="3"/>',
+    '<rect x="3" y="2" width="10" height="2"/><rect x="2" y="3" width="12" height="9"/>',
+    '<rect x="1" y="5" width="1" height="5"/><rect x="14" y="5" width="1" height="5"/>',
+    '<rect x="3" y="12" width="3" height="1"/><rect x="10" y="12" width="3" height="1"/>',
+    "</g>",
+    '<g class="frog__eyes">',
+    '<rect x="3.5" y="1.5" width="2" height="2" fill="#ffffff"/><rect x="10.5" y="1.5" width="2" height="2" fill="#ffffff"/>',
+    '<rect x="4" y="2" width="1" height="1" fill="#0b2b19"/><rect x="11" y="2" width="1" height="1" fill="#0b2b19"/>',
+    "</g>",
+    '<g class="frog__face" fill="#cafcca">',
+    '<rect x="6" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/>',
+    '<rect x="4" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/>',
+    '<rect x="5" y="8" width="6" height="1"/>',
+    "</g></svg>",
+  ].join("");
+
+  function botHead() {
+    const head = document.createElement("div");
+    head.className = "msg__head";
+    head.innerHTML =
+      `<span class="msg__avatar">${FROG_SVG}</span>` +
+      `<span class="msg__tag">${MODEL_LABEL}</span>`;
+    return head;
   }
 
   function buildAssistant() {
@@ -433,7 +454,7 @@
     body.innerHTML =
       '<div class="thinking"><span></span><span></span><span></span><em>думает</em></div>';
 
-    wrap.append(botTag(), body);
+    wrap.append(botHead(), body);
     return { wrap, body };
   }
 
@@ -447,7 +468,7 @@
       const body = document.createElement("div");
       body.className = "msg__body";
       body.innerHTML = renderMarkdown(message.content);
-      node.append(botTag(), body);
+      node.append(botHead(), body);
     }
     chat.appendChild(node);
     scrollDown(true);

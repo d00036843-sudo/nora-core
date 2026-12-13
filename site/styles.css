@@ -954,12 +954,26 @@ body.has-chat .intro { display: none; }
   color: var(--ink-faint);
 }
 
-.msg__tag::before {
-  content: "";
-  width: 5px; height: 5px;
+.msg__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.msg__avatar {
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  flex: 0 0 26px;
   border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.7;
+  background: var(--mint);
+  border: 1px solid rgba(202, 252, 202, 0.35);
+  box-shadow: var(--shadow-sm);
+}
+
+.msg__avatar .frog {
+  width: 15px;
+  color: #0b2b19;
 }
 
 .msg--bot .msg__body {

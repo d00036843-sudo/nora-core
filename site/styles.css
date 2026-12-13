@@ -639,6 +639,23 @@ button { font: inherit; color: inherit; }
 }
 .status[data-state="offline"] .status__dot { background: #ff6b5f; }
 
+button.status {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+button.status:hover {
+  background: rgba(202, 252, 202, 0.08);
+  color: var(--ink-soft);
+}
+
+.is-remote .local-only { display: none !important; }
+
 @keyframes ping {
   0%   { transform: scale(0.7); opacity: 0.9; }
   70%  { transform: scale(1.5); opacity: 0; }
@@ -1488,6 +1505,16 @@ body.is-generating .send:hover { background: var(--accent-deep); }
 .memory-form input:focus {
   border-color: rgba(202, 252, 202, 0.35);
   background: var(--paper-soft);
+}
+
+.connect-form {
+  display: grid;
+  gap: 9px;
+}
+
+.connect-form input {
+  width: 100%;
+  flex: none;
 }
 
 .learn-stats {

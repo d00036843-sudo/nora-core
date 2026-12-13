@@ -7,18 +7,36 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // Если сервер защищён токеном, он сам вставляет его в index.html.
-  // На Vercel токен не нужен: прокси-функция добавляет его на сервере.
+  // Куда отправлять запросы к Норе.
+  // Локально — тот же адрес. На GitHub Pages — адрес туннеля из настроек.
+  const API_KEY = "nora.api.v1";
+  const TOKEN_KEY = "nora.token.v1";
+  const IS_REMOTE = !["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+
+  function readStore(key) {
+    try { return localStorage.getItem(key) || ""; } catch { return ""; }
+  }
+
+  function writeStore(key, value) {
+    try {
+      if (value) localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
+    } catch { /* приватный режим — просто не запомним */ }
+  }
+
+  const API_BASE = readStore(API_KEY).replace(/\/+$/, "");
   const TOKEN_META = document.querySelector('meta[name="nora-token"]');
-  const TOKEN = TOKEN_META ? TOKEN_META.content : "";
-  if (TOKEN) {
+  const TOKEN = (TOKEN_META && TOKEN_META.content) || readStore(TOKEN_KEY);
+
+  const apiUrl = (path) => `${API_BASE}${path}`;
+
+  if (TOKEN || API_BASE) {
     const rawFetch = window.fetch.bind(window);
     window.fetch = (url, options = {}) => {
-      if (typeof url === "string" && url.startsWith("/api/")) {
-        options = {
-          ...options,
-          headers: { ...(options.headers || {}), "X-Nora-Token": TOKEN },
-        };
+      if (typeof url === "string" && url.includes("/api/")) {
+        const headers = { ...(options.headers || {}) };
+        if (TOKEN) headers["X-Nora-Token"] = TOKEN;
+        options = { ...options, headers };
       }
       return rawFetch(url, options);
     };
@@ -53,7 +71,6 @@
   const memoryCount = $("memoryCount");
   const learnBtn = $("learnBtn");
   const learnCount = $("learnCount");
-  const downloadChatBtn = $("downloadChat");
 
   const memoryModal = $("memoryModal");
   const memoryClose = $("memoryClose");
@@ -68,6 +85,13 @@
   const learnPairs = $("learnPairs");
   const prepareBtn = $("prepareBtn");
   const learnHint = $("learnHint");
+
+  const connectModal = $("connectModal");
+  const connectClose = $("connectClose");
+  const connectForm = $("connectForm");
+  const connectUrl = $("connectUrl");
+  const connectToken = $("connectToken");
+  const connectHint = $("connectHint");
 
   const toastEl = $("toast");
 
@@ -205,8 +229,19 @@
   const script = (value, map) =>
     [...String(value)].map((ch) => map[ch] || ch).join("");
 
+  const MATH_HINT = /\\[a-zA-Z()[\]$]|\$\$|\^|_\{|_(?:[0-9nijkx])(?![a-zA-Zа-яА-Я])/;
+
   function prettyMath(source) {
     let text = String(source || "");
+    // Обычный текст не трогаем: иначе пути вида C:\Users и слова с «_» ломаются.
+    if (!MATH_HINT.test(text)) return text;
+
+    // Прячем Windows-пути, чтобы не съесть обратные слэши.
+    const paths = [];
+    text = text.replace(/[A-Za-z]:\\[^\s,;)]+/g, (match) => {
+      paths.push(match);
+      return `\u0001${paths.length - 1}\u0001`;
+    });
 
     // разделители LaTeX: \( \) \[ \] $$ 
     text = text.replace(/\\[()[\]]/g, "").replace(/\$\$/g, "");
@@ -243,7 +278,7 @@
         .replace(/\^\{([^{}]+)\}/g, (_, value) => script(value, SUP_MAP))
         .replace(/\^([0-9nixy+\-=()])/g, (_, value) => SUP_MAP[value] || value)
         .replace(/_\{([^{}]+)\}/g, (_, value) => script(value, SUB_MAP))
-        .replace(/_([0-9nijkx])/g, (_, value) => SUB_MAP[value] || value);
+        .replace(/_([0-9nijkx])(?![a-zA-Zа-яА-Я])/g, (_, value) => SUB_MAP[value] || value);
       if (next === text) break;
       text = next;
     }
@@ -254,6 +289,7 @@
 
     // остатки LaTeX
     text = text.replace(/[{}]/g, "").replace(/\\/g, "");
+    text = text.replace(/\u0001(\d+)\u0001/g, (_, index) => paths[Number(index)]);
     return text.replace(/[ \t]{2,}/g, " ");
   }
 
@@ -314,7 +350,6 @@
         '<div class="code__bar">' +
           `<span class="code__lang">${escapeHtml(label)}</span>` +
           '<div class="code__actions">' +
-            '<button class="copy" type="button">копировать</button>' +
             open +
             `<button class="dl" type="button">скачать ${escapeHtml(file)}</button>` +
           "</div>" +
@@ -569,6 +604,10 @@
     return date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
   }
 
+  function subline() {
+    return API_BASE ? "через туннель · домашний сервер" : "локально · без облака";
+  }
+
   function paintChat() {
     const item = activeChat();
     chat.textContent = "";
@@ -576,7 +615,7 @@
 
     if (!item) {
       chatTitle.textContent = "Новая беседа";
-      chatSub.textContent = "локально · без облака";
+      chatSub.textContent = subline();
       return;
     }
 
@@ -586,7 +625,7 @@
     }
 
     chatTitle.textContent = item.title;
-    chatSub.textContent = "локально · без облака";
+    chatSub.textContent = subline();
   }
 
   function openChat(id) {
@@ -600,7 +639,10 @@
 
   function deleteChat(id) {
     state.chats = state.chats.filter((item) => item.id !== id);
-    if (state.activeId === id) state.activeId = state.chats.length ? state.chats[0].id : null;
+    if (state.activeId === id) {
+      const rest = [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+      state.activeId = rest.length ? rest[0].id : null;
+    }
     saveChats();
     renderChatList();
     paintChat();
@@ -708,7 +750,7 @@
     document.body.classList.add("has-chat");
     appendMessage(userMessage);
     chatTitle.textContent = item.title;
-    chatSub.textContent = "локально · без облака";
+    chatSub.textContent = subline();
     renderChatList();
 
     resetComposer();
@@ -748,7 +790,7 @@
       const controller = new AbortController();
       state.controller = controller;
 
-      const response = await fetch("/api/chat", {
+      const response = await fetch(apiUrl("/api/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: apiMessages() }),
@@ -836,7 +878,10 @@
         body.innerHTML =
           '<p class="msg__body--error">Не получилось получить ответ. ' +
           `${escapeHtml(err && err.message ? err.message : "неизвестная ошибка")}. ` +
-          "Проверь, что Ollama запущен и модель <code>nora</code> собрана.</p>";
+          (API_BASE
+            ? "Проверь, что домашний компьютер включён и туннель запущен."
+            : "Проверь, что Ollama запущен и модель <code>nora</code> собрана.") +
+          "</p>";
         wrap.dataset.failed = "1";
       }
     } finally {
@@ -871,45 +916,6 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  function slug(text) {
-    return (text || "chat")
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 48) || "chat";
-  }
-
-  function downloadChat() {
-    const item = activeChat();
-    if (!item || !item.messages.length) {
-      toast("В этой беседе пока нет сообщений");
-      return;
-    }
-    const date = new Date(item.updatedAt || Date.now());
-    const lines = [
-      `# ${item.title}`,
-      "",
-      `Модель: ${MODEL_LABEL}`,
-      `Дата: ${date.toLocaleString("ru-RU")}`,
-      "",
-      "---",
-      "",
-    ];
-    for (const message of item.messages) {
-      lines.push(message.role === "user" ? "## Ты" : "## Нора");
-      lines.push("");
-      if (message.images && message.images.length) {
-        lines.push(`_(приложено изображений: ${message.images.length})_`, "");
-      }
-      lines.push(message.content, "");
-    }
-    lines.push("---", "", "Создано локально в Nora Core · данные не покидали компьютер.");
-
-    const stampName = date.toISOString().slice(0, 10);
-    saveBlob(`nora-${slug(item.title)}-${stampName}.md`, lines.join("\n"), "text/markdown;charset=utf-8");
-    toast("Беседа сохранена в файл");
-  }
-
   /* -------------------------------------------------- toast */
 
   let toastTimer = null;
@@ -935,8 +941,9 @@
   /* ------------------------------------------------- memory */
 
   async function loadState() {
+    if (IS_REMOTE && !API_BASE) return;
     try {
-      const response = await fetch("/api/state", { cache: "no-store" });
+      const response = await fetch(apiUrl("/api/state"), { cache: "no-store" });
       const data = await response.json();
       if (Array.isArray(data.memory)) setMemoryCount(data.memory.length);
       if (data.learn) {
@@ -979,7 +986,7 @@
       del.setAttribute("aria-label", "Удалить факт");
       del.addEventListener("click", async () => {
         try {
-          const response = await fetch("/api/memory", {
+          const response = await fetch(apiUrl("/api/memory"), {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ index }),
@@ -1000,7 +1007,7 @@
     memoryHint.textContent = "";
     memoryList.textContent = "";
     try {
-      const response = await fetch("/api/memory", { cache: "no-store" });
+      const response = await fetch(apiUrl("/api/memory"), { cache: "no-store" });
       const data = await response.json();
       paintMemory(data.memory || []);
     } catch {
@@ -1014,7 +1021,7 @@
     const text = memoryInput.value.trim();
     if (!text) return;
     try {
-      const response = await fetch("/api/memory", {
+      const response = await fetch(apiUrl("/api/memory"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
@@ -1041,7 +1048,7 @@
     prepareBtn.disabled = true;
     prepareBtn.textContent = "Собираю…";
     try {
-      const response = await fetch("/api/learn", { method: "POST" });
+      const response = await fetch(apiUrl("/api/learn"), { method: "POST" });
       const data = await response.json();
       learnPairs.textContent = String(data.pairs ?? 0);
       learnChats.textContent = String(data.chats ?? 0);
@@ -1070,24 +1077,54 @@
   }
 
   async function checkHealth() {
+    if (IS_REMOTE && !API_BASE) {
+      setStatus("offline", "не подключено");
+      return;
+    }
     try {
-      const response = await fetch("/api/health", { cache: "no-store" });
+      const response = await fetch(apiUrl("/api/health"), { cache: "no-store" });
       const data = await response.json();
       if (data.ok && data.ready) {
-        setStatus("online", "локально · онлайн");
+        setStatus("online", API_BASE ? "онлайн" : "локально · онлайн");
       } else if (data.ok) {
         setStatus("offline", "модель не найдена");
       } else {
         setStatus("offline", "нет связи с Ollama");
       }
     } catch {
-      setStatus("offline", "нет связи с сервером");
+      setStatus("offline", API_BASE ? "нет связи с домом" : "нет связи с сервером");
     }
   }
+
+  /* --------------------------------------------- connection */
+
+  function openConnect() {
+    connectModal.hidden = false;
+    connectUrl.value = API_BASE;
+    connectToken.value = readStore(TOKEN_KEY);
+    connectHint.textContent = IS_REMOTE && !API_BASE
+      ? "Сайт открыт не на твоём компьютере: без адреса туннеля чат не заработает."
+      : "";
+    setTimeout(() => connectUrl.focus(), 80);
+  }
+
+  connectForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const url = connectUrl.value.trim().replace(/\/+$/, "");
+    if (url && !/^https?:\/\//i.test(url)) {
+      connectHint.textContent = "Адрес должен начинаться с https://";
+      return;
+    }
+    writeStore(API_KEY, url);
+    writeStore(TOKEN_KEY, connectToken.value.trim());
+    connectHint.textContent = "Готово, перезагружаю…";
+    setTimeout(() => location.reload(), 400);
+  });
 
   /* ------------------------------------------------ restore */
 
   function boot() {
+    if (IS_REMOTE) document.body.classList.add("is-remote");
     loadChats();
     renderChatList();
     paintChat();
@@ -1207,7 +1244,7 @@
     createChat();
     resetComposer();
     chatTitle.textContent = "Новая беседа";
-    chatSub.textContent = "локально · без облака";
+    chatSub.textContent = subline();
     document.body.classList.remove("has-chat");
     chat.textContent = "";
     closeSidebar();
@@ -1224,25 +1261,13 @@
     if (open) openChat(open.dataset.open);
   });
 
-  chat.addEventListener("click", async (event) => {
+  chat.addEventListener("click", (event) => {
     const block = event.target.closest(".code");
     if (!block) return;
 
     const code = block.querySelector("pre code").textContent;
     const file = block.dataset.file || "nora.txt";
     const mime = block.dataset.mime || "text/plain;charset=utf-8";
-
-    const copyBtn = event.target.closest(".copy");
-    if (copyBtn) {
-      try {
-        await copyText(code);
-        copyBtn.textContent = "скопировано";
-      } catch {
-        copyBtn.textContent = "не вышло";
-      }
-      setTimeout(() => { copyBtn.textContent = "копировать"; }, 1500);
-      return;
-    }
 
     if (event.target.closest(".dl")) {
       saveBlob(file, code, mime);
@@ -1254,25 +1279,6 @@
       openInTab(code);
     }
   });
-
-  async function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    if (!ok) throw new Error("copy failed");
-  }
-
-  downloadChatBtn.addEventListener("click", downloadChat);
 
   menuBtn.addEventListener("click", openSidebar);
   sidebarClose.addEventListener("click", closeSidebar);
@@ -1290,10 +1296,17 @@
     if (event.target === learnModal) learnModal.hidden = true;
   });
 
+  statusEl.addEventListener("click", openConnect);
+  connectClose.addEventListener("click", () => { connectModal.hidden = true; });
+  connectModal.addEventListener("click", (event) => {
+    if (event.target === connectModal) connectModal.hidden = true;
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       memoryModal.hidden = true;
       learnModal.hidden = true;
+      connectModal.hidden = true;
       closeSidebar();
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "n") {
@@ -1310,6 +1323,10 @@
   setInterval(checkHealth, 20000);
   startRotator();
   grow();
+
+  if (IS_REMOTE && !API_BASE) {
+    setTimeout(openConnect, 700);
+  }
 
   if (!document.body.classList.contains("has-chat")) {
     setTimeout(() => input.focus({ preventScroll: true }), 500);

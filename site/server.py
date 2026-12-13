@@ -252,8 +252,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.cors()
         self.end_headers()
         self.wfile.write(body)
+
+    def cors(self):
+        """Разрешаем сайту на GitHub Pages обращаться к домашнему серверу."""
+        origin = self.headers.get("Origin", "")
+        self.send_header("Access-Control-Allow-Origin", origin or "*")
+        if origin:
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Nora-Token")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Max-Age", "86400")
 
     def send_file(self, name: str, mime: str):
         path = SITE_DIR / name
@@ -277,6 +288,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.cors()
         self.end_headers()
         self.wfile.write(data)
 
@@ -339,6 +351,16 @@ class Handler(BaseHTTPRequestHandler):
                                  "models": names[:20]})
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             self.send_json(200, {"ok": False, "ready": False, "models": [], "error": str(exc)})
+
+    # ---------------- OPTIONS ----------------
+    def do_OPTIONS(self):
+        if not self.path.split("?", 1)[0].startswith("/api/"):
+            self.send_json(404, {"error": "not found"})
+            return
+        self.send_response(204)
+        self.cors()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     # ---------------- POST ----------------
     def do_POST(self):
@@ -440,6 +462,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Transfer-Encoding", "chunked")
         self.send_header("X-Nora-Model", MODEL)
         self.send_header("Connection", "close")
+        self.cors()
         self.end_headers()
         self.close_connection = True
 
@@ -483,7 +506,6 @@ class Handler(BaseHTTPRequestHandler):
         if completed and text and last_user:
             append_log({
                 "ts": int(time.time()),
-                "mode": "main",
                 "model": MODEL,
                 "has_image": has_image,
                 "user": last_user[:4000],

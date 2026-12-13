@@ -23,7 +23,7 @@
     <!-- ============================ sidebar ============================ -->
     <aside class="sidebar" id="sidebar" aria-label="Панель чатов">
       <div class="sidebar__top">
-        <a class="brand" href="/" aria-label="Нора — на главную">
+        <a class="brand" href="./" aria-label="Нора — на главную">
           <span class="brand__mark" aria-hidden="true">
             <svg class="frog" viewBox="0 0 16 14" shape-rendering="crispEdges" focusable="false">
               <g class="frog__body" fill="currentColor">
@@ -68,15 +68,15 @@
       <nav class="chat-list" id="chatList" aria-label="Сохранённые беседы"></nav>
 
       <div class="sidebar__bottom">
-        <button class="mini-card" id="memoryBtn" type="button">
+        <button class="mini-card local-only" id="memoryBtn" type="button">
           <span class="mini-card__kicker">Память</span>
           <span class="mini-card__value" id="memoryCount">0 фактов</span>
         </button>
-        <button class="mini-card" id="learnBtn" type="button">
+        <button class="mini-card local-only" id="learnBtn" type="button">
           <span class="mini-card__kicker">Дообучение</span>
           <span class="mini-card__value" id="learnCount">0 диалогов</span>
         </button>
-        <p class="sidebar__foot">локально · приватно · без облака</p>
+        <p class="sidebar__foot local-only">локально · приватно · без облака</p>
       </div>
     </aside>
 
@@ -103,15 +103,9 @@
             Nora Core 4,7B
           </span>
 
-          <span class="status" id="status" data-state="checking">
+          <button class="status" id="status" type="button" data-state="checking" title="Подключение к Норе">
             <span class="status__dot"></span>
             <span class="status__text" id="statusText">проверка</span>
-          </span>
-
-          <button class="ghost ghost--icon" id="downloadChat" type="button" title="Скачать диалог файлом" aria-label="Скачать диалог файлом">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
           </button>
         </div>
       </header>
@@ -255,6 +249,30 @@
       </div>
       <button class="primary" id="prepareBtn" type="button">Подготовить датасет</button>
       <p class="modal__hint" id="learnHint">Потом запусти <code>6_Дообучить.bat</code> — это займёт около 10 минут.</p>
+    </div>
+  </div>
+
+  <!-- ======================= connection modal ======================= -->
+  <div class="modal" id="connectModal" hidden>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
+      <div class="modal__head">
+        <div>
+          <p class="kicker">Подключение</p>
+          <h2 id="connectTitle">Где живёт Нора</h2>
+        </div>
+        <button class="icon-btn" id="connectClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <p class="modal__note">
+        Модель работает на домашнем компьютере. Если сайт открыт на GitHub Pages,
+        вставь адрес туннеля из <code>8_Туннель.bat</code>. На этом компьютере поле
+        можно оставить пустым.
+      </p>
+      <form class="memory-form connect-form" id="connectForm">
+        <input id="connectUrl" type="url" placeholder="https://...trycloudflare.com" aria-label="Адрес туннеля" autocomplete="off">
+        <input id="connectToken" type="text" placeholder="Токен (если сервер его требует)" aria-label="Токен" autocomplete="off">
+        <button class="primary" type="submit">Сохранить и подключиться</button>
+      </form>
+      <p class="modal__hint" id="connectHint"></p>
     </div>
   </div>
 
